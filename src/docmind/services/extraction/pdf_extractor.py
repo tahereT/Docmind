@@ -10,6 +10,8 @@ class PyMuPDFExtractor(Extractor):
     """Extract text from PDF files using PyMuPDF."""
 
     def extract(self, file_path: Path) -> Document:
+        if not file_path.exists():
+            raise FileNotFoundError(f"File not found: {file_path}")
         with fitz.open(file_path) as pdf:
             pages = [
                 Page(

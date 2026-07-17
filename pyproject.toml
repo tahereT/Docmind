@@ -6,8 +6,11 @@ readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.139.0",
+    "langchain-text-splitters>=1.1.2",
     "pydantic-settings>=2.14.2",
     "pymupdf>=1.28.0",
+    "pytest>=9.1.1",
+    "reportlab>=5.0.0",
     "structlog>=26.1.0",
     "uvicorn[standard]>=0.51.0",
 ]
