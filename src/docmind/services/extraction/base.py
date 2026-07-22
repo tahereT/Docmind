@@ -8,6 +8,6 @@ class Extractor(ABC):
     """Interface for document extractors."""
 
     @abstractmethod
-    def extract(self, file_path: Path) -> Document:
+    def extract(self, file_path: Path, document_id: str) -> Document:
         """Extract a Document from a file."""
         pass
