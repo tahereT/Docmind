@@ -8,6 +8,7 @@ from docmind.services.extraction.pdf_extractor import PyMuPDFExtractor
 FIXTURE_DIR = Path(__file__).parent.parent / "fixtures"
 SAMPLE_PDF = FIXTURE_DIR / "sample.pdf"
 TEST_DOCUMENT_ID = "doc-123"
+FILE_NAME = "sample.pdf"
 
 
 @pytest.fixture
@@ -22,6 +23,7 @@ def test_extract_returns_document(extractor: PyMuPDFExtractor) -> None:
     document = extractor.extract(
         SAMPLE_PDF,
         TEST_DOCUMENT_ID,
+        FILE_NAME,
     )
 
     assert document.id == TEST_DOCUMENT_ID
@@ -34,6 +36,7 @@ def test_extract_page_count(extractor: PyMuPDFExtractor) -> None:
     document = extractor.extract(
         SAMPLE_PDF,
         TEST_DOCUMENT_ID,
+        FILE_NAME,
     )
 
     assert len(document.pages) == 3
@@ -47,6 +50,7 @@ def test_page_numbers_are_one_indexed(
     document = extractor.extract(
         SAMPLE_PDF,
         TEST_DOCUMENT_ID,
+        FILE_NAME,
     )
 
     page_numbers = [page.number for page in document.pages]
@@ -62,6 +66,7 @@ def test_extract_contains_expected_text(
     document = extractor.extract(
         SAMPLE_PDF,
         TEST_DOCUMENT_ID,
+        FILE_NAME,
     )
 
     assert "Hello from page 1" in document.pages[0].text
@@ -77,6 +82,7 @@ def test_pages_are_not_empty(
     document = extractor.extract(
         SAMPLE_PDF,
         TEST_DOCUMENT_ID,
+        FILE_NAME,
     )
 
     assert all(page.text.strip() for page in document.pages)
@@ -89,4 +95,5 @@ def test_nonexistent_file_raises_file_not_found(
         extractor.extract(
             Path("does_not_exist.pdf"),
             TEST_DOCUMENT_ID,
+            FILE_NAME,
         )

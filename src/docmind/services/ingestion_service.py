@@ -25,6 +25,7 @@ class IngestionService:
         self,
         file_path: Path,
         document_id: str,
+        file_name: str,
     ) -> tuple[Document, list[Chunk]]:
         """
         Extract a document and split it into chunks.
@@ -40,6 +41,7 @@ class IngestionService:
         document = self.extractor.extract(
             file_path=file_path,
             document_id=document_id,
+            file_name=file_name
         )
 
         chunks = self.chunker.chunk(document)

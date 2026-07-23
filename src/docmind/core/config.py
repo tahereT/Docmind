@@ -7,6 +7,8 @@ class Settings(BaseSettings):
     debug: bool = False
     chunk_size: int = 1000
     chunk_overlap: int = 200
+    max_upload_size_mb: int = 10
+    upload_directory: str = "data/uploads"
 
 
 settings = Settings()
