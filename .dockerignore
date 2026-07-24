@@ -1,0 +1,32 @@
+# Git
+.git
+.gitignore
+
+# Virtual environments
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Test artifacts
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Ruff / mypy
+.ruff_cache/
+.mypy_cache/
+
+# Tests
+tests/
+
+# Uploaded documents
+data/
+
+# Environment
+.env
+
+# macOS
+.DS_Store
