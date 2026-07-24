@@ -8,6 +8,8 @@ from docmind.api.v1.routers.documents import router as documents_router
 from docmind.api.v1.routers.health import router as health_router
 from docmind.core.config import settings
 from docmind.core.logging import configure_logging
+from docmind.core.middleware import request_id_middleware
+
 
 logger = structlog.get_logger(__name__)
 
@@ -27,6 +29,7 @@ app = FastAPI(
     title=settings.app_name,
     lifespan=lifespan,
 )
+app.middleware("http")(request_id_middleware)
 
 register_exception_handlers(app)
 
