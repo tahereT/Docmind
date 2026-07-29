@@ -30,12 +30,6 @@ async def upload_document(
     Upload and ingest a PDF document.
     """
 
-    # TODO:
-    # validate file
-    # save file
-    # ingest
-    # return DTO
-
     # validation
     filename = file.filename or ""
 

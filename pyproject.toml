@@ -9,6 +9,7 @@ dependencies = [
     "pydantic-settings>=2.14.2",
     "pymupdf>=1.28.0",
     "python-multipart>=0.0.32",
+    "sentence-transformers>=5.6.1",
     "structlog>=26.1.0",
     "uvicorn[standard]>=0.51.0",
 ]
