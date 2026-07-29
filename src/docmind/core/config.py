@@ -9,6 +9,8 @@ class Settings(BaseSettings):
     chunk_overlap: int = 200
     max_upload_size_mb: int = 10
     upload_directory: str = "data/uploads"
+    qdrant_url: str = "http://localhost:6333"
+    qdrant_collection_name: str = "documents"
 
 
 settings = Settings()

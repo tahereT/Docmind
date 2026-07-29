@@ -15,7 +15,9 @@ class Document:
 
 @dataclass(slots=True)
 class Chunk:
+    id: str
     document_id: str
+    file_name: str
     text: str
     index: int
     page: int

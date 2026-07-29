@@ -1,4 +1,5 @@
 from __future__ import annotations
+from uuid import uuid4
 
 from docmind.domain.models import Chunk, Document
 from docmind.services.chunking.base import Chunker
@@ -42,7 +43,9 @@ class RecursiveCharacterChunker(Chunker):
 
                 chunks.append(
                     Chunk(
+                        id=str(uuid4()),
                         document_id=document.id,
+                        file_name=document.filename,
                         text=text,
                         index=chunk_index,
                         page=page.number,
