@@ -1,23 +1,23 @@
-from uuid import uuid4
 from pathlib import Path
-from docmind.api.exceptions import UnsupportedDocumentError
-from docmind.core.config import settings
-import structlog
+from uuid import uuid4
 
-from fastapi import APIRouter, UploadFile
+import structlog
+from fastapi import APIRouter, Depends, UploadFile
 
 from docmind.api.schemas.document import DocumentResponse
+from docmind.api.dependencies import get_ingestion_service
+from docmind.core.config import settings
+from docmind.core.exceptions import UnsupportedDocumentError
 from docmind.infrastructure.storage.local_storage import LocalStorage
-from docmind.services.extraction.pdf_extractor import PyMuPDFExtractor
-from docmind.services.chunking.recursive_chunker import RecursiveCharacterChunker
 from docmind.services.ingestion_service import IngestionService
+
+logger = structlog.get_logger(__name__)
 
 router = APIRouter(
     prefix="/documents",
     tags=["Documents"],
 )
 
-logger = structlog.get_logger(__name__)
 
 @router.post(
     "",
@@ -25,71 +25,68 @@ logger = structlog.get_logger(__name__)
 )
 async def upload_document(
     file: UploadFile,
+    ingestion_service: IngestionService = Depends(
+        get_ingestion_service,
+    ),
 ) -> DocumentResponse:
-    """
-    Upload and ingest a PDF document.
-    """
+    """Upload and ingest a PDF document."""
 
-    # validation
     filename = file.filename or ""
 
+    # Validate extension.
     if Path(filename).suffix.lower() != ".pdf":
         raise UnsupportedDocumentError(
             "Only PDF files are supported."
         )
-    
+
+    # Validate content type.
     if file.content_type != "application/pdf":
         raise UnsupportedDocumentError(
-            "Invalid content type."
+            "Only PDF files are supported."
         )
-    
+
+    # Validate file size.
     content = await file.read()
 
-    if len(content) > settings.max_upload_size_mb * 1024 * 1024:
+    max_size_bytes = (
+        settings.max_upload_size_mb * 1024 * 1024
+    )
+
+    if len(content) > max_size_bytes:
         raise UnsupportedDocumentError(
-            "File exceeds maximum size."
+            f"File exceeds the maximum allowed size of "
+            f"{settings.max_upload_size_mb} MB."
         )
 
-    file.file.seek(0)
+    # Reset the upload stream so LocalStorage can read it.
+    await file.seek(0)
 
-    # generate uuid
+    # Generate the application-level document ID.
     document_id = str(uuid4())
 
     logger.info(
         "upload_received",
         document_id=document_id,
-        filename=file.filename,
+        filename=filename,
     )
 
-    # save file
-    storage = LocalStorage(Path(settings.upload_directory))
+    # Save the original upload using the generated ID.
+    storage = LocalStorage(
+        Path(settings.upload_directory),
+    )
 
     saved_path = storage.save(
-        file,
-        document_id,
+        upload=file,
+        document_id=document_id,
     )
 
-    # Ingestion
-
-    extractor = PyMuPDFExtractor()
-
-    chunker = RecursiveCharacterChunker(
-        chunk_size=settings.chunk_size,
-        chunk_overlap=settings.chunk_overlap,
+    # Extract → chunk → embed → store.
+    document, chunks = ingestion_service.ingest(
+        file_path=saved_path,
+        document_id=document_id,
+        file_name=filename,
     )
 
-    ingestion = IngestionService(
-        extractor,
-        chunker,
-    )
-
-    document, chunks = ingestion.ingest(
-        saved_path,
-        document_id,
-        file_name=file.filename or "unknown.pdf"
-    )
-
-    # Logging
     logger.info(
         "ingestion_completed",
         document_id=document.id,

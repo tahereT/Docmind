@@ -1,5 +1,3 @@
-version: "3.9"
-
 services:
   api:
     build: .
@@ -10,6 +8,11 @@ services:
 
     env_file:
       - .env
+
+    environment:
+      # Overrides the .env value: inside the compose network, "localhost"
+      # refers to this container itself, not the qdrant container.
+      QDRANT_URL: http://qdrant:6333
 
     depends_on:
       - qdrant

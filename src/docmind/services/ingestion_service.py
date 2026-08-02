@@ -3,6 +3,8 @@ from pathlib import Path
 from docmind.domain.models import Chunk, Document
 from docmind.services.chunking.base import Chunker
 from docmind.services.extraction.base import Extractor
+from docmind.services.embedding.base import Embedder
+from docmind.services.vector_store.base import VectorStore
 
 
 class IngestionService:
@@ -17,9 +19,13 @@ class IngestionService:
         self,
         extractor: Extractor,
         chunker: Chunker,
+        embedder: Embedder,
+        vector_store: VectorStore,
     ) -> None:
         self.extractor = extractor
         self.chunker = chunker
+        self.embedder = embedder
+        self.vector_store = vector_store
 
     def ingest(
         self,
@@ -45,5 +51,15 @@ class IngestionService:
         )
 
         chunks = self.chunker.chunk(document)
+
+        if chunks:
+            embeddings = self.embedder.embed(
+                [chunk.text for chunk in chunks]
+            )
+
+            self.vector_store.upsert(
+                chunks=chunks,
+                embeddings=embeddings,
+            )
 
         return document, chunks
