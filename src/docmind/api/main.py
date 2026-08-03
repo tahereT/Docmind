@@ -7,6 +7,7 @@ from qdrant_client import QdrantClient
 from docmind.api.exceptions import register_exception_handlers
 from docmind.api.v1.routers.documents import router as documents_router
 from docmind.api.v1.routers.health import router as health_router
+from docmind.api.v1.routers.search import router as search_router
 from docmind.core.config import settings
 from docmind.core.logging import configure_logging
 from docmind.core.middleware import request_id_middleware
@@ -17,6 +18,7 @@ from docmind.services.embedding.sentence_transformer import (
 from docmind.services.extraction.pdf_extractor import PyMuPDFExtractor
 from docmind.services.ingestion_service import IngestionService
 from docmind.services.vector_store.qdrant_store import QdrantVectorStore
+from docmind.services.search_service import SearchService
 
 logger = structlog.get_logger(__name__)
 
@@ -53,9 +55,15 @@ async def lifespan(app: FastAPI):
         vector_store=vector_store,
     )
 
+    search_service = SearchService(
+        embedder=embedder,
+        vector_store=vector_store,
+    )
+
     app.state.ingestion_service = ingestion_service
     app.state.vector_store = vector_store
     app.state.qdrant_client = qdrant_client
+    app.state.search_service = search_service
 
     yield
 
@@ -79,5 +87,10 @@ app.include_router(
 
 app.include_router(
     documents_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    search_router,
     prefix="/api/v1",
 )

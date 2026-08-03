@@ -35,7 +35,7 @@ def make_chunk(
     return Chunk(
         id=str(uuid4()),
         document_id="doc-1",
-        file_name="sample.pdf",
+        filename="sample.pdf",
         text=text,
         index=index,
         page=1,
@@ -147,4 +147,4 @@ def test_payload_is_saved(
     assert point.payload["page"] == chunk.page
     assert point.payload["chunk_index"] == chunk.index
     assert point.payload["text"] == chunk.text
-    assert point.payload["file_name"] == chunk.file_name
+    assert point.payload["filename"] == chunk.filename

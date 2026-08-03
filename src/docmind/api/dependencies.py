@@ -2,6 +2,7 @@ from fastapi import Request
 
 from docmind.services.ingestion_service import IngestionService
 from docmind.services.vector_store.base import VectorStore
+from docmind.services.search_service import SearchService
 
 
 def get_ingestion_service(request: Request) -> IngestionService:
@@ -10,3 +11,8 @@ def get_ingestion_service(request: Request) -> IngestionService:
 
 def get_vector_store(request: Request) -> VectorStore:
     return request.app.state.vector_store
+
+def get_search_service(
+        request: Request,
+    ) -> SearchService:
+        return request.app.state.search_service

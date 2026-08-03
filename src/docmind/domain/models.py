@@ -17,7 +17,7 @@ class Document:
 class Chunk:
     id: str
     document_id: str
-    file_name: str
+    filename: str
     text: str
     index: int
     page: int

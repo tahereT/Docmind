@@ -14,7 +14,7 @@ class PyMuPDFExtractor(Extractor):
         self,
         file_path: Path,
         document_id: str,
-        file_name: str,
+        filename: str,
     ) -> Document:
         
         try:
@@ -31,11 +31,11 @@ class PyMuPDFExtractor(Extractor):
 
         except fitz.FileDataError as exc:
             raise InvalidDocumentError(
-                f"Invalid PDF file: {file_name}"
+                f"Invalid PDF file: {filename}"
             ) from exc
 
         return Document(
             id=document_id,
-            filename=file_name,
+            filename=filename,
             pages=pages,
         )

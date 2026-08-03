@@ -45,7 +45,7 @@ class RecursiveCharacterChunker(Chunker):
                     Chunk(
                         id=str(uuid4()),
                         document_id=document.id,
-                        file_name=document.filename,
+                        filename=document.filename,
                         text=text,
                         index=chunk_index,
                         page=page.number,

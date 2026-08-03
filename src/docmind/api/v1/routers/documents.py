@@ -84,7 +84,7 @@ async def upload_document(
     document, chunks = ingestion_service.ingest(
         file_path=saved_path,
         document_id=document_id,
-        file_name=filename,
+        filename=filename,
     )
 
     logger.info(
