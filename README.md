@@ -4,7 +4,7 @@ DocMind is a production-oriented backend service that ingests PDF documents, ext
 
 The goal of this project is not simply to build a PDF parser, but to build a clean, extensible backend architecture that can evolve into an enterprise AI knowledge assistant.
 
-> **Current Sprint:** Sprint 1 – Document Ingestion Pipeline  
+> **Current Sprint:** Sprint 2 – Semantic Search
 > **Status:** ✅ Complete
 
 ---
@@ -14,10 +14,14 @@ The goal of this project is not simply to build a PDF parser, but to build a cle
 - PDF upload REST API built with FastAPI
 - PDF text extraction using PyMuPDF
 - Custom recursive character chunking algorithm (without LangChain)
+- Sentence embeddings using Sentence Transformers
+- Semantic vector search with Qdrant
+- Citation-aware search results (document, filename, page)
 - Layered (Hexagonal-inspired) architecture
+- Swappable interfaces for Extractor, Chunker, Embedder, and Vector Store
 - Structured JSON logging with Structlog
 - Request ID correlation middleware
-- Dockerized application
+- Docker Compose deployment
 - Unit and integration tests with Pytest
 - Auto-generated OpenAPI / Swagger documentation
 
@@ -31,10 +35,12 @@ The goal of this project is not simply to build a PDF parser, but to build a cle
 | API | FastAPI |
 | Validation | Pydantic |
 | PDF Processing | PyMuPDF |
+| Embeddings | Sentence Transformers (all-MiniLM-L6-v2) |
+| Vector Database | Qdrant |
 | Logging | Structlog |
 | Dependency Management | uv |
 | Testing | Pytest |
-| Containerization | Docker |
+| Containerization | Docker & Docker Compose |
 
 ---
 
@@ -42,20 +48,21 @@ The goal of this project is not simply to build a PDF parser, but to build a cle
 
 DocMind follows a layered architecture inspired by **Hexagonal Architecture (Ports & Adapters)**.
 
-The business logic is isolated from frameworks and infrastructure.
+The business logic is isolated from frameworks and infrastructure, making components independently testable and easily replaceable.
 
-- **Domain** contains pure business models.
-- **Services** implement application logic using interfaces.
-- **Infrastructure** provides concrete implementations.
-- **API** exposes the application over HTTP.
+The application is organized into four layers:
 
-This separation makes components independently testable and easily replaceable.
+- **Domain** contains pure business models (`Document`, `Page`, `Chunk`) with no framework dependencies.
+- **Services** implement application logic through interfaces such as `Extractor`, `Chunker`, `Embedder`, and `VectorStore`.
+- **Infrastructure** provides concrete implementations including `PyMuPDFExtractor`, `RecursiveCharacterChunker`, `SentenceTransformerEmbedder`, `QdrantVectorStore`, and `LocalStorage`.
+- **API** exposes the application through FastAPI routers and coordinates requests using dependency injection.
 
-For example:
+Business workflows are encapsulated in dedicated services:
 
-- `Extractor` is an interface.
-- `PyMuPDFExtractor` is one implementation.
-- Another extractor (OCR, Word, HTML, etc.) can be added without changing business logic.
+- **IngestionService** orchestrates document extraction, chunking, embedding generation, and vector storage.
+- **SearchService** embeds user queries, performs semantic search against the vector database, and returns the most relevant chunks with citations.
+
+Because every major component is defined behind an interface, implementations can be replaced without changing the business logic. For example, another embedding model or vector database can be introduced by implementing the corresponding interface.
 
 ---
 
@@ -66,33 +73,43 @@ flowchart LR
 
     Client[Client]
 
-    API[FastAPI Router]
+    API[FastAPI API]
 
     Storage[LocalStorage]
 
-    Service[IngestionService]
+    Ingestion[IngestionService]
+    Search[SearchService]
 
-    ExtractorI["Extractor Interface"]
-
-    ChunkerI["Chunker Interface"]
+    ExtractorI["Extractor"]
+    ChunkerI["Chunker"]
+    EmbedderI["Embedder"]
+    StoreI["VectorStore"]
 
     PDF["PyMuPDFExtractor"]
-
     Chunker["RecursiveCharacterChunker"]
+    Embedder["SentenceTransformerEmbedder"]
+    Qdrant["QdrantVectorStore"]
 
     Domain["Document / Chunk"]
 
     Client --> API
 
     API --> Storage
+    API --> Ingestion
+    API --> Search
 
-    API --> Service
+    Ingestion --> ExtractorI
+    Ingestion --> ChunkerI
+    Ingestion --> EmbedderI
+    Ingestion --> StoreI
 
-    Service --> ExtractorI
-    Service --> ChunkerI
+    Search --> EmbedderI
+    Search --> StoreI
 
     ExtractorI --> PDF
     ChunkerI --> Chunker
+    EmbedderI --> Embedder
+    StoreI --> Qdrant
 
     PDF --> Domain
     Chunker --> Domain
@@ -108,20 +125,49 @@ sequenceDiagram
 Client->>API: POST /api/v1/documents
 
 API->>LocalStorage: Save uploaded file
-
 LocalStorage-->>API: File path
 
 API->>IngestionService: ingest()
 
 IngestionService->>Extractor: extract()
-
 Extractor-->>IngestionService: Document
 
 IngestionService->>Chunker: chunk()
-
 Chunker-->>IngestionService: Chunks
 
+IngestionService->>Embedder: embed(chunks)
+Embedder-->>IngestionService: Embeddings
+
+IngestionService->>VectorStore: upsert(chunks, embeddings)
+VectorStore-->>IngestionService: Stored
+
 IngestionService-->>API: Document + Chunks
+
+API-->>Client: Response DTO
+```
+
+---
+
+# Search Flow 
+
+```mermaid
+sequenceDiagram
+
+Client->>API: POST /api/v1/search
+
+API->>SearchService: search(query)
+
+SearchService->>Embedder: embed(query)
+Embedder-->>SearchService: Query embedding
+
+SearchService->>VectorStore: search(embedding)
+
+VectorStore->>Qdrant: Similarity search
+Qdrant-->>VectorStore: Top-k matches
+
+VectorStore-->>SearchService: SearchResult list
+
+SearchService-->>API: Search results
 
 API-->>Client: JSON response
 ```
@@ -143,8 +189,11 @@ src/
     │   └── storage/
     └── services/
         ├── ingestion_service.py
+        ├── search_service.py
         ├── extraction/
-        └── chunking/
+        ├── chunking/
+        ├── embedding/
+        └── vector_store/
 ```
 
 ---
@@ -179,6 +228,16 @@ Edit the values if necessary.
 
 ## Run locally
 
+If you prefer running the application outside Docker, first start a Qdrant instance.
+
+For example:
+
+```bash
+docker run -p 6333:6333 qdrant/qdrant
+```
+
+Then start the API:
+
 ```bash
 uv run python main.py
 ```
@@ -191,23 +250,38 @@ http://localhost:8000
 
 ---
 
-# Running with Docker
+# Running with Docker Compose
 
-Build the image
+DocMind depends on **Qdrant** for vector storage. The easiest way to run the complete application is with Docker Compose.
+
+Make sure you've copied `.env.example` to `.env` and configured the required environment variables, including:
+
+- `QDRANT_URL`
+- `QDRANT_COLLECTION_NAME`
+- `EMBEDDING_MODEL`
+
+Start all services:
 
 ```bash
-docker build -t docmind .
+docker compose up --build
 ```
 
-Run the container
+The following services will be started:
 
-```bash
-docker run \
-    -p 8000:8000 \
-    --env-file .env \
-    docmind
+- DocMind API
+- Qdrant Vector Database
+
+The API will be available at
+
+```
+http://localhost:8000
 ```
 
+Qdrant will be available at
+
+```
+http://localhost:6333
+```
 ---
 
 # API
@@ -257,6 +331,51 @@ Example response
 
 ---
 
+## Search
+
+```
+POST /api/v1/search
+```
+
+Embeds the query, performs a semantic similarity search against Qdrant, and returns the most relevant chunks with citations (document, filename, page).
+
+Example using curl
+
+```bash
+curl \
+  -X POST \
+  -H "Content-Type: application/json" \
+  -d '{"query": "page 2", "top_k": 2}' \
+  http://localhost:8000/api/v1/search
+```
+
+Example response
+
+```json
+{
+    "results": [
+        {
+            "document_id": "69d875a7-f654-4edb-becf-b0ee49c7fcc5",
+            "filename": "sample.pdf",
+            "page": 2,
+            "text": "Hello from page 2\n",
+            "score": 0.7411362
+        },
+        {
+            "document_id": "69d875a7-f654-4edb-becf-b0ee49c7fcc5",
+            "filename": "sample.pdf",
+            "page": 3,
+            "text": "Hello from page 3\n",
+            "score": 0.6643567
+        }
+    ]
+}
+```
+
+Results are ranked by similarity score, highest first. `top_k` defaults to 5 and must be at least 1; the query must be non-empty.
+
+---
+
 # API Documentation
 
 FastAPI automatically generates interactive API documentation.
@@ -302,12 +421,11 @@ Current test suite includes
 - Unit tests
     - PDF extraction
     - Recursive chunking
-    - Validation
+    - Sentence embeddings
+    - Qdrant vector store (upsert, search, payload integrity)
 - Integration tests
-    - Upload endpoint
-    - Success path
-    - Invalid file type
-    - Corrupted PDF
+    - Upload endpoint (success, invalid file type, corrupted PDF)
+    - Search endpoint (relevance, `top_k` validation, empty collection, empty query)
 
 ---
 
@@ -350,11 +468,12 @@ Writing the recursive chunking algorithm demonstrates understanding of the under
 - Structured logging
 - Testing
 
-## Sprint 2
+## Sprint 2 — Semantic Search ✅
 
 - Sentence embeddings
-- Vector database integration
-- Similarity search
+- Vector database integration (Qdrant)
+- Semantic search API with citations
+- Docker Compose multi-service deployment
 
 ## Sprint 3
 
