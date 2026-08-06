@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     qdrant_url: str = "http://localhost:6333"
     qdrant_collection_name: str = "documents"
     embedding_model: str = "sentence-transformers/all-MiniLM-L6-v2"
+    anthropic_api_key: str = ""
+    generation_model: str = "claude-haiku-4-5"
 
 
 settings = Settings()
