@@ -28,6 +28,7 @@ def test_generate_calls_anthropic_and_returns_text() -> None:
         mock_client.messages.create.assert_called_once_with(
             model="claude-haiku-4-5",
             max_tokens=1024,
+            system=None,
             messages=[{"role": "user", "content": "Say hello"}],
         )
 

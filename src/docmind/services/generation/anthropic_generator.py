@@ -14,10 +14,16 @@ class AnthropicGenerator(Generator):
         self.client = Anthropic(api_key=api_key)
         self.model = model
 
-    def generate(self, prompt: str) -> str:
+    def generate(
+        self,
+        prompt: str,
+        system: str | None = None,
+    ) -> str:
+
         response = self.client.messages.create(
             model=self.model,
             max_tokens=1024,
+            system=system,
             messages=[
                 {
                     "role": "user",

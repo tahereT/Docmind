@@ -4,5 +4,9 @@ class Generator(ABC):
     """Generate text from a prompt."""
 
     @abstractmethod
-    def generate(self, prompt: str) -> str:
+    def generate(
+        self,
+        prompt: str,
+        system: str | None = None,
+    ) -> str:
         """Generate a response from the given prompt."""
