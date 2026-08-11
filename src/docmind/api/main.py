@@ -19,6 +19,8 @@ from docmind.services.extraction.pdf_extractor import PyMuPDFExtractor
 from docmind.services.ingestion_service import IngestionService
 from docmind.services.vector_store.qdrant_store import QdrantVectorStore
 from docmind.services.search_service import SearchService
+from docmind.services.rag_service import RAGService
+from docmind.services.generation.anthropic_generator import AnthropicGenerator
 
 logger = structlog.get_logger(__name__)
 
@@ -60,6 +62,17 @@ async def lifespan(app: FastAPI):
         vector_store=vector_store,
     )
 
+    generator = AnthropicGenerator(
+        api_key=settings.anthropic_api_key,
+        model=settings.generation_model,
+    )
+
+    rag_service = RAGService(
+        search_service=search_service,
+        generator=generator,
+    )
+
+    app.state.rag_service = rag_service
     app.state.ingestion_service = ingestion_service
     app.state.vector_store = vector_store
     app.state.qdrant_client = qdrant_client

@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from docmind.domain.search import SearchResult
 
 @dataclass(slots=True)
 class Page:
@@ -21,3 +22,8 @@ class Chunk:
     text: str
     index: int
     page: int
+
+@dataclass(slots=True)
+class RAGResponse:
+    answer: str
+    sources: list[SearchResult]
