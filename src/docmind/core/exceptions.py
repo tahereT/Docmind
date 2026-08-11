@@ -29,3 +29,10 @@ class DocumentNotFoundError(DocMindError):
     """
     Raised when a requested document does not exist.
     """
+
+class LLMAuthenticationError(DocMindError):
+    """Raised when the LLM provider rejects authentication."""
+
+
+class LLMRateLimitError(DocMindError):
+    """Raised when the LLM provider rate-limits the request."""

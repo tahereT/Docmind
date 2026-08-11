@@ -8,6 +8,7 @@ from docmind.api.exceptions import register_exception_handlers
 from docmind.api.v1.routers.documents import router as documents_router
 from docmind.api.v1.routers.health import router as health_router
 from docmind.api.v1.routers.search import router as search_router
+from docmind.api.v1.routers import ask as ask_router
 from docmind.core.config import settings
 from docmind.core.logging import configure_logging
 from docmind.core.middleware import request_id_middleware
@@ -105,5 +106,10 @@ app.include_router(
 
 app.include_router(
     search_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    ask_router.router,
     prefix="/api/v1",
 )
