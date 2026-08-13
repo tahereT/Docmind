@@ -4,8 +4,8 @@ DocMind is a production-oriented backend service that ingests PDF documents, ext
 
 The goal of this project is not simply to build a PDF parser, but to build a clean, extensible backend architecture that can evolve into an enterprise AI knowledge assistant.
 
-> **Current Sprint:** Sprint 2 – Semantic Search
-> **Status:** ✅ Complete
+> **Current Sprint:** Sprint 3 – Retrieval-Augmented Generation
+> **Status:** 🚧 In progress
 
 ---
 
@@ -17,6 +17,7 @@ The goal of this project is not simply to build a PDF parser, but to build a cle
 - Sentence embeddings using Sentence Transformers
 - Semantic vector search with Qdrant
 - Citation-aware search results (document, filename, page)
+- Retrieval-Augmented Generation (RAG) answers with source citations
 - Layered (Hexagonal-inspired) architecture
 - Swappable interfaces for Extractor, Chunker, Embedder, and Vector Store
 - Structured JSON logging with Structlog
@@ -37,6 +38,7 @@ The goal of this project is not simply to build a PDF parser, but to build a cle
 | PDF Processing | PyMuPDF |
 | Embeddings | Sentence Transformers (all-MiniLM-L6-v2) |
 | Vector Database | Qdrant |
+| LLM | Anthropic Claude |
 | Logging | Structlog |
 | Dependency Management | uv |
 | Testing | Pytest |
@@ -61,6 +63,7 @@ Business workflows are encapsulated in dedicated services:
 
 - **IngestionService** orchestrates document extraction, chunking, embedding generation, and vector storage.
 - **SearchService** embeds user queries, performs semantic search against the vector database, and returns the most relevant chunks with citations.
+- **RAGService** retrieves relevant chunks, builds a grounded prompt, and generates an answer with its source citations.
 
 Because every major component is defined behind an interface, implementations can be replaced without changing the business logic. For example, another embedding model or vector database can be introduced by implementing the corresponding interface.
 
@@ -259,6 +262,8 @@ Make sure you've copied `.env.example` to `.env` and configured the required env
 - `QDRANT_URL`
 - `QDRANT_COLLECTION_NAME`
 - `EMBEDDING_MODEL`
+- `ANTHROPIC_API_KEY`
+- `GENERATION_MODEL`
 
 Start all services:
 
@@ -376,6 +381,45 @@ Results are ranked by similarity score, highest first. `top_k` defaults to 5 and
 
 ---
 
+## Ask a Question (RAG)
+
+```
+POST /api/v1/ask
+```
+
+Retrieves the most relevant document chunks, asks the configured LLM to answer using only that context, and returns the answer with its sources.
+
+Example using curl
+
+```bash
+curl \
+  -X POST \
+  -H "Content-Type: application/json" \
+  -d '{"question": "What is covered on page 2?", "top_k": 2}' \
+  http://localhost:8000/api/v1/ask
+```
+
+Example response
+
+```json
+{
+    "answer": "Page 2 covers the requested topic [1].",
+    "sources": [
+        {
+            "document_id": "69d875a7-f654-4edb-becf-b0ee49c7fcc5",
+            "filename": "sample.pdf",
+            "page": 2,
+            "text": "Hello from page 2\\n",
+            "score": 0.7411362
+        }
+    ]
+}
+```
+
+`top_k` defaults to 5 and must be at least 1; `question` must be non-empty. If no relevant chunks are found, the endpoint returns a message explaining that no relevant information was found and an empty `sources` list. LLM authentication failures return `502`; provider rate limits return `429`.
+
+---
+
 # API Documentation
 
 FastAPI automatically generates interactive API documentation.
@@ -426,6 +470,7 @@ Current test suite includes
 - Integration tests
     - Upload endpoint (success, invalid file type, corrupted PDF)
     - Search endpoint (relevance, `top_k` validation, empty collection, empty query)
+    - Ask endpoint (RAG response, question validation, LLM error mapping)
 
 ---
 
@@ -475,11 +520,11 @@ Writing the recursive chunking algorithm demonstrates understanding of the under
 - Semantic search API with citations
 - Docker Compose multi-service deployment
 
-## Sprint 3
+## Sprint 3 — Retrieval-Augmented Generation 🚧
 
-- Retrieval-Augmented Generation (RAG)
+- RAG question-answering API (`POST /api/v1/ask`)
 - Source citations
-- LLM integration
+- Anthropic LLM integration
 
 ## Sprint 4
 
